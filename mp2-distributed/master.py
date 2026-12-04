@@ -98,8 +98,11 @@ class MasterState:
         with self.cond:
             self.node_connections[node] += 1
             nodes = len(self.node_connections)
-            print(f"[Master] Worker process from node '{node}' joined "
-                  f"({nodes}/{self.expected_nodes} node(s) connected).")
+            if self.started:
+                status = f"{nodes} node(s) connected"
+            else:
+                status = f"{nodes} of {self.expected_nodes} node(s) needed to start"
+            print(f"[Master] Worker process from node '{node}' joined ({status}).")
             if not self.started and nodes >= self.expected_nodes:
                 self.started = True
                 self.start_time = time.perf_counter()
