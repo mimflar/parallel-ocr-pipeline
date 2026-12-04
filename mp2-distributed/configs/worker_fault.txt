@@ -1,0 +1,4 @@
+master_host=10.20.201.54
+master_port=5000
+n_workers=2
+task_delay_ms=500

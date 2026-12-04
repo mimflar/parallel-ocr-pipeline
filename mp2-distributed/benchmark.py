@@ -1,7 +1,9 @@
 """Summarises the runs the master logged in benchmark_runs.csv.
 
-Run the master once per configuration (1 node, 2 nodes, ...), with the same n_workers on
-every node and expected_nodes set to the number of nodes, then run this script.
+For each per-node setting (n_workers), run the master with 1 worker node and with 2+ worker
+nodes, using the same n_workers on every node and expected_nodes set to the node count.
+Speedup and efficiency are computed against the 1-node run with the same n_workers:
+    S = T1 / Tn        E = S / n
 Runs where an image was requeued (fault-tolerance demos) are left out.
 """
 import os
@@ -22,64 +24,69 @@ def load_runs():
     with open(RUN_LOG_FILE, newline='', encoding='utf-8') as f:
         for row in csv.DictReader(f):
             if int(row['requeued']) > 0 or '/' in row['processes_per_node']:
-                continue  # skip fault runs and runs where nodes had different configs
-            runs[row['processes_per_node']][int(row['nodes'])].append(float(row['elapsed_s']))
+                continue  # skip fault runs and runs where nodes had different settings
+            runs[int(row['processes_per_node'])][int(row['nodes'])].append(float(row['elapsed_s']))
     return runs
 
 
 def main():
     runs = load_runs()
-    if not runs:
-        sys.exit("No usable runs (all had requeues or mixed node configurations).")
+    summary = {}  # (procs, nodes) -> (runs, avg_time, speedup, efficiency)
 
-    # Use the per-node configuration with the most runs logged
-    procs = max(runs, key=lambda p: sum(len(v) for v in runs[p].values()))
-    by_nodes = runs[procs]
-    if 1 not in by_nodes:
-        sys.exit(f"No 1-node run with {procs} process(es) per node; T1 is needed for speedup.")
+    print(f"{'Processes/node':<15} | {'Nodes':<6} | {'Runs':<5} | {'Avg Time (s)':<13} | "
+          f"{'Speedup S':<10} | {'Efficiency E':<12}")
+    for procs in sorted(runs):
+        by_nodes = runs[procs]
+        if 1 not in by_nodes:
+            print(f"{procs:<15} | (no 1-node run, so no T1; skipped)")
+            continue
+        t1 = sum(by_nodes[1]) / len(by_nodes[1])
+        for n in sorted(by_nodes):
+            avg = sum(by_nodes[n]) / len(by_nodes[n])
+            s = t1 / avg
+            e = s / n
+            summary[(procs, n)] = (len(by_nodes[n]), avg, s, e)
+            print(f"{procs:<15} | {n:<6} | {len(by_nodes[n]):<5} | {avg:<13.2f} | {s:<10.2f} | {e:<12.2f}")
 
-    nodes = sorted(by_nodes)
-    avg_time = {n: sum(by_nodes[n]) / len(by_nodes[n]) for n in nodes}
-    t1 = avg_time[1]
-    speedup = {n: t1 / avg_time[n] for n in nodes}   # S = T1 / Tn
-    efficiency = {n: speedup[n] / n for n in nodes}  # E = S / n
+    if not summary:
+        sys.exit("No usable runs: each n_workers setting needs at least one 1-node run.")
 
-    print(f"Benchmark summary ({procs} worker process(es) per node)")
-    print(f"{'Nodes':<6} | {'Runs':<5} | {'Avg Time (s)':<13} | {'Speedup S':<10} | {'Efficiency E':<12}")
-    for n in nodes:
-        print(f"{n:<6} | {len(by_nodes[n]):<5} | {avg_time[n]:<13.2f} | {speedup[n]:<10.2f} | {efficiency[n]:<12.2f}")
-
-    fastest = min(nodes, key=lambda n: avg_time[n])
-    print(f"\nFastest configuration: {fastest} node(s) "
-          f"(S = {speedup[fastest]:.2f}, E = {efficiency[fastest]:.2f})")
-    multi = [n for n in nodes if n > 1]
+    fastest = min(summary, key=lambda k: summary[k][1])
+    _, t, s, e = summary[fastest]
+    print(f"\nFastest overall: {fastest[1]} node(s) x {fastest[0]} process(es) per node "
+          f"({t:.2f} s, S = {s:.2f}, E = {e:.2f})")
+    multi = [k for k in summary if k[1] > 1]
     if multi:
-        best_e = max(multi, key=lambda n: efficiency[n])
-        print(f"Most efficient multi-node configuration: {best_e} node(s) (E = {efficiency[best_e]:.2f})")
+        best_e = max(multi, key=lambda k: summary[k][3])
+        print(f"Most efficient multi-node setup: {best_e[1]} node(s) x {best_e[0]} process(es) per node "
+              f"(E = {summary[best_e][3]:.2f})")
 
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
 
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13, 4))
-    ax1.plot(nodes, [avg_time[n] for n in nodes], marker='o', color='black')
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(14, 4))
+    all_nodes = sorted({n for _, n in summary})
+    for procs in sorted({p for p, _ in summary}):
+        nodes = sorted(n for p, n in summary if p == procs)
+        label = f"{procs} process(es)/node"
+        ax1.plot(nodes, [summary[(procs, n)][1] for n in nodes], marker='o', label=label)
+        ax2.plot(nodes, [summary[(procs, n)][2] for n in nodes], marker='o', label=label)
+        ax3.plot(nodes, [summary[(procs, n)][3] for n in nodes], marker='o', label=label)
+
     ax1.set_title('Average time')
     ax1.set_ylabel('Seconds')
-
-    ax2.plot(nodes, [speedup[n] for n in nodes], marker='o', color='black', label='Measured')
-    ax2.plot(nodes, nodes, linestyle='--', color='gray', label='Ideal')
+    ax2.plot(all_nodes, all_nodes, linestyle='--', color='gray', label='Ideal')
     ax2.set_title('Speedup S = T1 / Tn')
-    ax2.legend()
-
-    ax3.plot(nodes, [efficiency[n] for n in nodes], marker='o', color='black')
     ax3.axhline(1.0, linestyle='--', color='gray')
     ax3.set_title('Efficiency E = S / n')
-    ax3.set_ylim(0, 1.1)
+    ax3.set_ylim(0, 1.2)
 
     for ax in (ax1, ax2, ax3):
         ax.set_xlabel('Worker nodes')
-        ax.set_xticks(nodes)
+        ax.set_xticks(all_nodes)
         ax.grid(alpha=0.3)
+        ax.legend(fontsize=8)
 
     plt.tight_layout()
     plt.savefig(GRAPH_FILE, dpi=150)

@@ -64,7 +64,6 @@ python mp1-parallel/benchmark.py   # 1/2/4/8 workers, writes mp1-parallel/benchm
 ```
 image_dir=../dataset
 port=5000
-expected_nodes=1      # optional: wait for this many worker nodes before starting
 ```
 
 `mp2-distributed/worker_config.txt`:
@@ -73,9 +72,13 @@ expected_nodes=1      # optional: wait for this many worker nodes before startin
 master_host=10.20.201.54
 master_port=5000
 n_workers=2
-# node_name=worker1     optional, defaults to the hostname
-# task_delay_ms=500     optional, slows each image down for the fault-tolerance demo
 ```
+
+These are the files the spec asks for, and they are used when no argument is given. Optional extra keys:
+
+- Master: `expected_nodes=N` waits for N worker nodes before handing out work (default 1).
+- Worker: `node_name=...` sets the name shown on the master (default: hostname).
+- Worker: `task_delay_ms=500` slows each image down, for the fault-tolerance demo.
 
 Either program also takes a config path as its first argument, for example `python worker.py other_config.txt`.
 
@@ -104,17 +107,27 @@ The results go to `mp2-distributed/ocr_results.csv`.
 
 ### Benchmark
 
-Every completed run is appended to `mp2-distributed/benchmark_runs.csv` on the master. To benchmark:
+Every completed run is appended to `mp2-distributed/benchmark_runs.csv` on the master. Ready-made config files for each kind of run are in `mp2-distributed/configs/`:
+
+| File | Used on | Setting |
+|---|---|---|
+| `master_1node.txt`, `master_2nodes.txt` | Master | `expected_nodes` = 1 or 2 |
+| `worker_1proc.txt`, `worker_2proc.txt`, `worker_3proc.txt` | Workers | `n_workers` = 1, 2 or 3 |
+| `worker_fault.txt` | Workers | `n_workers=2` plus `task_delay_ms=500`, for the fault demo |
+
+Pass the file as an argument, for example `python mp2-distributed/master.py mp2-distributed/configs/master_2nodes.txt`.
+
+To benchmark:
 
 1. Use the same `n_workers` on every worker node.
-2. For each node count (1, 2, 3, ...), set `expected_nodes` to that count and run the master with that many worker nodes. Repeat each a few times.
+2. For each `n_workers` setting, do runs with 1 worker node and with 2 worker nodes, setting `expected_nodes` to the node count. Repeat each a few times.
 3. Run:
 
    ```bash
    python mp2-distributed/benchmark.py
    ```
 
-It prints the average time, speedup S = T1 / Tn and efficiency E = S / n for each node count, names the fastest configuration, and saves `mp2-distributed/benchmark.png`. Runs with requeued images (fault demos) are skipped.
+For each `n_workers` setting it prints the average time, speedup S = T1 / Tn and efficiency E = S / n, where T1 is the 1-node time with the same `n_workers`. It names the fastest setting overall and the most efficient multi-node one, and saves `mp2-distributed/benchmark.png`. Runs with requeued images (fault demos) are skipped.
 
 ### Fault-tolerance demo
 

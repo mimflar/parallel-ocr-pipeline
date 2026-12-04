@@ -1,7 +1,3 @@
 master_host=10.20.201.54
 master_port=5000
 n_workers=2
-# Optional: name shown on the master (defaults to the hostname)
-# node_name=worker1
-# Optional: extra delay per image in ms, to make stopping a node mid-run easy to demo
-# task_delay_ms=500

@@ -1,4 +1,2 @@
 image_dir=../dataset
 port=5000
-# Optional: wait for this many worker nodes before starting (use for benchmarks)
-expected_nodes=1
