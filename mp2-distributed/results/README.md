@@ -10,6 +10,16 @@ Recorded on 2026-12-04 on the group's three VMs. Each VM runs Ubuntu 24.04 with 
 
 All 100 images were processed in every run. Average character accuracy was 93.84%.
 
+## demo/
+
+A regular run with the spec's config files and no arguments: `python mp2-distributed/master.py` and `python mp2-distributed/worker.py`, using `master_config.txt` and `worker_config.txt`. That's 2 worker nodes with `n_workers=2` each. Both workers were started first and connected as soon as the master was up.
+
+- 100/100 images in 2.73 s.
+- server1 processed 50 images and server2 processed 50.
+- 0 requeued, 93.84% average character accuracy.
+
+`ocr_results.csv` is the output CSV to submit: IDs 1–100, each image exactly once, sorted by ID. The console output of each node is in `master.log`, `server1.log` and `server2.log`.
+
 ## benchmark/
 
 There were 18 runs: for each `n_workers` setting (1, 2 and 3 processes per node), 3 runs with 1 worker node and 3 runs with 2 worker nodes. They used the config files in `mp2-distributed/configs/`. T1 is the 1-node time with the same `n_workers`.
