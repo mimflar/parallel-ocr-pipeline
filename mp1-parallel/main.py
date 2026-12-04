@@ -6,14 +6,27 @@ import pytesseract
 
 os.environ["OMP_THREAD_LIMIT"] = "1"
 
-def load_config(config_path="config.txt"):
+# folder holding this script, so paths work from any working directory
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CONFIG_FILE = os.path.join(BASE_DIR, "config.txt")
+OUTPUT_FILE = os.path.join(BASE_DIR, "ocr_results.csv")
+
+# use the repo's tessdata folder (next to or above this script) if it exists
+for _candidate in (os.path.join(BASE_DIR, "tessdata"), os.path.join(BASE_DIR, "..", "tessdata")):
+    if os.path.isfile(os.path.join(_candidate, "eng.traineddata")):
+        os.environ["TESSDATA_PREFIX"] = os.path.normpath(_candidate)
+        break
+
+def load_config(config_path=CONFIG_FILE):
     config = {}
     with open(config_path, 'r') as f:
         for line in f:
             if '=' in line:
                 key, value = line.strip().split('=', 1)
                 config[key.strip()] = value.strip()
-    return config['image_dir'], int(config['n_workers'])
+    # a relative image_dir is taken from the config file's folder, not the cwd
+    image_dir = os.path.join(os.path.dirname(os.path.abspath(config_path)), config['image_dir'])
+    return os.path.normpath(image_dir), int(config['n_workers'])
 
 def loader_worker(image_dir, input_queue, n_workers):
     # map labels to a dictionary for O(1) lookups
@@ -23,7 +36,7 @@ def loader_worker(image_dir, input_queue, n_workers):
         with open(labels_path, 'r', encoding='utf-8') as f:
             for line in f:
                 parts = line.strip().split(',')
-                if len(parts) == 2:
+                if len(parts) == 2 and parts[0] != "filename":
                     labels[parts[0].strip()] = parts[1].strip()
 
     current_id = 1
@@ -72,7 +85,7 @@ def calculate_accuracy(expected, extracted):
 
 def ocr_worker(input_queue, output_queue):
     # this config works on most photos
-    custom_config = r'--tessdata-dir ./tessdata --oem 1 --psm 8 -c tessedit_char_whitelist=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' 
+    custom_config = r'--oem 1 --psm 8 -c tessedit_char_whitelist=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' 
     
     while True:
         task = input_queue.get()
@@ -90,7 +103,7 @@ def ocr_worker(input_queue, output_queue):
         
         output_queue.put((task_id, filename, expected_text, extracted_text, f"{accuracy:.2f}%", processing_time_ms))
 
-def writer_worker(output_queue, output_file="ocr_results.csv"):
+def writer_worker(output_queue, output_file=OUTPUT_FILE):
     start = time.perf_counter()
     waiting = 0.0
     total_accuracy = 0.0
@@ -115,7 +128,7 @@ def writer_worker(output_queue, output_file="ocr_results.csv"):
     print(f"Writer busy time: {busy * 1000:.2f} ms")
     print(f"Average accuracy: {avg_accuracy:.2f}% over {count} images")
 
-def run_pipeline(image_dir, n_workers, output_file="ocr_results.csv"):
+def run_pipeline(image_dir, n_workers, output_file=OUTPUT_FILE):
     input_queue = mp.Queue(maxsize=100) 
     output_queue = mp.Queue(maxsize=100)
     
@@ -141,13 +154,13 @@ def run_pipeline(image_dir, n_workers, output_file="ocr_results.csv"):
 
 if __name__ == '__main__':
     # load configuration from config.txt
-    image_dir, n_workers = load_config("config.txt")
+    image_dir, n_workers = load_config()
     
     print(f"Starting parallel OCR Pipeline on directory: {image_dir}")
     print(f"Configured for {n_workers} OCR worker(s)...")
     
     # execute exactly once using the required filename
-    elapsed = run_pipeline(image_dir, n_workers, output_file="ocr_results.csv")
+    elapsed = run_pipeline(image_dir, n_workers)
     
     print(f"Pipeline completed in {elapsed:.2f} seconds.")
-    print("Results successfully saved to ocr_results.csv.")
+    print(f"Results successfully saved to {OUTPUT_FILE}.")

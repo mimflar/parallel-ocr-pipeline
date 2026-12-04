@@ -1,2 +1,2 @@
-image_dir=./dataset
+image_dir=../dataset
 n_workers=2

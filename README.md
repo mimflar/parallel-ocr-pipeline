@@ -1,40 +1,125 @@
-## Setup
- 
-### 1. Install Tesseract
- 
-Install Tesseract OCR and make sure it is on your system PATH.
- 
-- **Windows:** use the installer from [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki), then add the install folder (usually `C:\Program Files\Tesseract-OCR`) to PATH.
-- **macOS:** `brew install tesseract`
-- **Linux:** `sudo apt install tesseract-ocr`
- 
-### 2. Install Python packages
- 
+# Parallel and Distributed OCR Pipeline
+
+CSC611M machine projects:
+
+- `mp1-parallel/`: MP1, a multiprocess OCR pipeline on a single machine.
+- `mp2-distributed/`: MP2, the same pipeline split into one master node and several worker nodes that talk only over TCP sockets.
+
+Shared files at the repo root:
+
+- `dataset/`: the 100 test images and `labels.txt` (expected text per image).
+- `tessdata/`: the Tesseract English model. Both projects find it automatically.
+
+All scripts work out paths from their own location, so they can be started from any folder. Relative paths inside a config file are taken from the folder that holds that config file.
+
+## Setup (every machine)
+
+1. Install Tesseract OCR and make sure `tesseract` is on PATH.
+   - Windows: the [UB Mannheim installer](https://github.com/UB-Mannheim/tesseract/wiki), then add `C:\Program Files\Tesseract-OCR` to PATH.
+   - macOS: `brew install tesseract`
+   - Linux: `sudo apt install tesseract-ocr`
+2. Install the Python packages:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. Copy this repo onto the machine. Worker nodes need `mp2-distributed/` and `tessdata/`. Only the master needs `dataset/`.
+
+## MP1: parallel pipeline
+
+Edit `mp1-parallel/config.txt`:
+
+```
+image_dir=../dataset
+n_workers=2
+```
+
 ```bash
-pip install -r requirements.txt
+python mp1-parallel/main.py        # one run, writes mp1-parallel/ocr_results.csv
+python mp1-parallel/benchmark.py   # 1/2/4/8 workers, writes mp1-parallel/benchmark.png
 ```
- 
-### 3. Configure
- 
-Edit `config.txt`:
- 
+
+## MP2: distributed pipeline
+
+### How it works
+
+- The **master** (`master.py`) is the only node with the images. It keeps each image in one of three states: pending, in progress (and on which node), or completed. All of that state is behind one `threading.Condition`, and each worker connection is served by its own thread.
+- Each **worker node** (`worker.py`) starts `n_workers` processes. Each process opens its own connection to the master and loops:
+  1. Ask for a task.
+  2. Receive the image bytes.
+  3. Preprocess the image: flatten transparency, convert to grayscale, autocontrast.
+  4. Run Tesseract on it.
+  5. Send the text and processing time back.
+
+  The node's processes share one image counter, an `mp.Value` protected by its lock.
+- **Protocol** (`protocol.py`): every message is a length-prefixed JSON header, plus the raw image bytes for tasks. Message types are `HELLO`, `REQUEST_TASK`, `TASK`, `RESULT` and `SHUTDOWN`.
+- **Fault tolerance**: if a worker's connection drops, or it sends nothing for 30 s, the master puts that worker's unfinished image back at the front of the queue. A result is only accepted from the connection that holds that task, and only once, so each image appears in the output exactly once.
+- **Shutdown**: when every image is completed, each worker's next request is answered with `SHUTDOWN`. The worker processes exit, the master joins all its connection threads, then writes `ocr_results.csv` sorted by ID.
+
+### Configuration
+
+`mp2-distributed/master_config.txt`:
+
 ```
-image_dir = ./images
-n_workers = 2
+image_dir=../dataset
+port=5000
+expected_nodes=1      # optional: wait for this many worker nodes before starting
 ```
- 
-### Single run
- 
+
+`mp2-distributed/worker_config.txt`:
+
+```
+master_host=10.20.201.54
+master_port=5000
+n_workers=2
+# node_name=worker1     optional, defaults to the hostname
+# task_delay_ms=500     optional, slows each image down for the fault-tolerance demo
+```
+
+Either program also takes a config path as its first argument, for example `python worker.py other_config.txt`.
+
+### Running
+
+On the master machine (open the port in the firewall):
+
 ```bash
-python main.py
+python mp2-distributed/master.py
 ```
- 
-Runs the pipeline once using the settings in `config.txt`. Results are saved to `ocr_results.csv`, and the total time, writer busy time, and average accuracy are printed.
- 
+
+On each worker machine:
+
+```bash
+python mp2-distributed/worker.py
+```
+
+Workers retry the connection for about 30 s, so the master and workers can be started in either order. When the run finishes, the master prints:
+
+- the total time
+- how many images each node processed
+- how many images were requeued
+- the average character accuracy against `labels.txt`
+
+The results go to `mp2-distributed/ocr_results.csv`.
+
 ### Benchmark
- 
-```bash
-python benchmark.py
-```
- 
-Runs the pipeline with 1, 2, 4, and 8 workers, repeated several times (set `N_RUNS` at the top of the file), after one untimed warm-up run. It prints the average time and speedup for each worker count and saves a graph to `benchmark.png`.
+
+Every completed run is appended to `mp2-distributed/benchmark_runs.csv` on the master. To benchmark:
+
+1. Use the same `n_workers` on every worker node.
+2. For each node count (1, 2, 3, ...), set `expected_nodes` to that count and run the master with that many worker nodes. Repeat each a few times.
+3. Run:
+
+   ```bash
+   python mp2-distributed/benchmark.py
+   ```
+
+It prints the average time, speedup S = T1 / Tn and efficiency E = S / n for each node count, names the fastest configuration, and saves `mp2-distributed/benchmark.png`. Runs with requeued images (fault demos) are skipped.
+
+### Fault-tolerance demo
+
+1. Set `task_delay_ms=500` on the workers so the run takes long enough.
+2. Start the master and two worker nodes.
+3. Partway through, stop one node: press Ctrl+C, kill the process, or shut down the VM.
+
+The master logs `Lost worker on ...` and `Requeued task ...`, the surviving node finishes the remaining images, and the CSV still has every image exactly once. If a VM is powered off without closing its connections, the master notices after the 30 s timeout.
