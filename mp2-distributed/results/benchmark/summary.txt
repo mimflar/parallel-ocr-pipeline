@@ -1,0 +1,12 @@
+Processes/node  | Nodes  | Runs  | Avg Time (s)  | Speedup S  | Efficiency E
+1               | 1      | 3     | 10.80         | 1.00       | 1.00        
+1               | 2      | 3     | 5.46          | 1.98       | 0.99        
+2               | 1      | 3     | 5.41          | 1.00       | 1.00        
+2               | 2      | 3     | 2.73          | 1.98       | 0.99        
+3               | 1      | 3     | 3.71          | 1.00       | 1.00        
+3               | 2      | 3     | 1.94          | 1.91       | 0.96        
+
+Fastest overall: 2 node(s) x 3 process(es) per node (1.94 s, S = 1.91, E = 0.96)
+Most efficient multi-node setup: 2 node(s) x 2 process(es) per node (E = 0.99)
+
+Graph saved to /root/parallel-ocr-pipeline/mp2-distributed/benchmark.png
