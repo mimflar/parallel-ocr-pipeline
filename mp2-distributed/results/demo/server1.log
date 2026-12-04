@@ -6,4 +6,4 @@
 [Worker-2] Connected to master at 10.20.201.54:5000
 [Worker-2] Received SHUTDOWN. Exiting.
 [Worker-1] Received SHUTDOWN. Exiting.
-[Node csc611m-07-server1] 50 image(s) processed on this node. All worker processes terminated.
+[Node csc611m-07-server1] 42 image(s) processed on this node. All worker processes terminated.

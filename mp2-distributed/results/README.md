@@ -14,9 +14,11 @@ All 100 images were processed in every run. Average character accuracy was 93.84
 
 A regular run with the spec's config files and no arguments: `python mp2-distributed/master.py` and `python mp2-distributed/worker.py`, using `master_config.txt` and `worker_config.txt`. That's 2 worker nodes with `n_workers=2` each. Both workers were started first and connected as soon as the master was up.
 
-- 100/100 images in 2.73 s.
-- server1 processed 50 images and server2 processed 50.
+- 100/100 images in 3.23 s.
+- server1 processed 42 images and server2 processed 58.
 - 0 requeued, 93.84% average character accuracy.
+
+The spec's `master_config.txt` does not make the master wait for every node, so it starts handing out images as soon as the first worker connects. Here server2 connected a moment before server1. Workers pull tasks as they finish them, so server2 got a short head start, and that shows in the 42/58 split and in the time being longer than the benchmark's 2.73 s for the same setup. The benchmark used `expected_nodes` so every node was working when its timer started.
 
 `ocr_results.csv` is the output CSV to submit: IDs 1–100, each image exactly once, sorted by ID. The console output of each node is in `master.log`, `server1.log` and `server2.log`.
 
