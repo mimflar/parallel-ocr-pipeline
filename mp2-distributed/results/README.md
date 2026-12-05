@@ -22,28 +22,41 @@ The spec's `master_config.txt` does not make the master wait for every node, so 
 
 `ocr_results.csv` is the output CSV to submit: IDs 1–100, each image exactly once, sorted by ID. The console output of each node is in `master.log`, `server1.log` and `server2.log`.
 
+## benchmark_1to6/ (final benchmark)
+
+This combines the 18 runs in `benchmark/` (1–3 processes per node, 2026-12-04) with the 18 runs for 4–6 processes in `benchmark_4to6/` (2026-12-05). That's 3 runs with 1 worker node and 3 with 2 for every `n_workers` setting from 1 to 6. T1 is the 1-node time with the same `n_workers`.
+
+| Processes/node | 1 node (s) | 2 nodes (s) | Speedup S = T1/Tn | Efficiency E = S/n |
+|---|---|---|---|---|
+| 1 | 10.80 | 5.46 | 1.98 | 0.99 |
+| 2 | 5.41 | 2.73 | 1.98 | 0.99 |
+| 3 | 3.71 | 1.94 | 1.91 | 0.96 |
+| 4 | 3.79 | 1.92 | 1.97 | 0.99 |
+| 5 | 3.66 | 1.85 | 1.98 | 0.99 |
+| 6 | 3.77 | 1.92 | 1.96 | 0.98 |
+
+- **Optimal: 2 nodes × 5 processes per node, at 1.85 s.** That's 5.8x faster than 1 node × 1 process (10.80 s).
+- Up to 3 processes per node, each extra process cuts the time a lot. After that the time levels off at about 3.7 s on 1 node and 1.9 s on 2 nodes, because each VM has only 2 cores. 5 processes is about 0.1 s (5%) faster than 3, and 6 is slower again.
+- A second node gives close to the ideal 2x speedup at every setting (1.91–1.98x).
+
+Files: `benchmark_runs.csv` (all 36 runs), `summary.txt` (output of `benchmark.py`) and `benchmark.png`. The console logs are in the two folders below.
+
 ## benchmark/
 
-There were 18 runs: for each `n_workers` setting (1, 2 and 3 processes per node), 3 runs with 1 worker node and 3 runs with 2 worker nodes. They used the config files in `mp2-distributed/configs/`. T1 is the 1-node time with the same `n_workers`.
-
-| Processes/node | Nodes | Avg time (s) | Speedup S = T1/Tn | Efficiency E = S/n |
-|---|---|---|---|---|
-| 1 | 1 | 10.80 | 1.00 | 1.00 |
-| 1 | 2 | 5.46 | 1.98 | 0.99 |
-| 2 | 1 | 5.41 | 1.00 | 1.00 |
-| 2 | 2 | 2.73 | 1.98 | 0.99 |
-| 3 | 1 | 3.71 | 1.00 | 1.00 |
-| 3 | 2 | 1.94 | 1.91 | 0.96 |
-
-- Fastest overall: 2 nodes × 3 processes per node, 1.94 s.
-- Most efficient multi-node setup: 2 nodes × 2 processes per node (E = 0.99). This matches each VM's 2 cores.
+These are the first 18 runs, from 2026-12-04: 1, 2 and 3 processes per node, with 3 runs on 1 worker node and 3 on 2 for each. They used the config files in `mp2-distributed/configs/`.
 
 Files:
 
 - `benchmark_runs.csv`: the master's log of every run, including the images each node processed.
-- `summary.txt`: output of `benchmark.py`.
+- `summary.txt`: output of `benchmark.py` for these runs only.
 - `benchmark.png`: time, speedup and efficiency chart.
-- `logs/`: console output of the master and each worker for every run. The run number, node count and processes are in each file name.
+- `logs/`: console output of the master and each worker for every run. Each file name has the run number, node count and processes.
+
+## benchmark_4to6/
+
+These are extra runs from 2026-12-05 for 4, 5 and 6 processes per node, using `configs/worker_4proc.txt`, `worker_5proc.txt` and `worker_6proc.txt`. The 1 and 3 process settings were also run again as a same-day check. They came within 0.05 s of the first benchmark (1 process: 10.80 s and 5.48 s; 3 processes: 3.76 s and 1.95 s), so the two days can be combined.
+
+Files: `benchmark_runs.csv` (all 30 runs, including the check), `summary.txt`, `benchmark.png`, and `logs/` with the master and worker output for every run. Each file name is `p<processes>_n<nodes>_r<run>`.
 
 ## fault_tolerance/
 

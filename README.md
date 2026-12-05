@@ -112,7 +112,7 @@ Every completed run is appended to `mp2-distributed/benchmark_runs.csv` on the m
 | File | Used on | Setting |
 |---|---|---|
 | `master_1node.txt`, `master_2nodes.txt` | Master | `expected_nodes` = 1 or 2 |
-| `worker_1proc.txt`, `worker_2proc.txt`, `worker_3proc.txt` | Workers | `n_workers` = 1, 2 or 3 |
+| `worker_1proc.txt` … `worker_6proc.txt` | Workers | `n_workers` = 1 to 6 |
 | `worker_fault.txt` | Workers | `n_workers=2` plus `task_delay_ms=500`, for the fault demo |
 
 Pass the file as an argument, for example `python mp2-distributed/master.py mp2-distributed/configs/master_2nodes.txt`.
@@ -128,6 +128,14 @@ To benchmark:
    ```
 
 For each `n_workers` setting it prints the average time, speedup S = T1 / Tn and efficiency E = S / n, where T1 is the 1-node time with the same `n_workers`. It names the fastest setting overall and the most efficient multi-node one, and saves `mp2-distributed/benchmark.png`. Runs with requeued images (fault demos) are skipped.
+
+To summarize a saved run log instead, pass its path. The graph is saved next to it:
+
+```bash
+python mp2-distributed/benchmark.py mp2-distributed/results/benchmark_1to6/benchmark_runs.csv
+```
+
+Our results from the VMs are in `mp2-distributed/results/` (see its README). The fastest setup was 2 worker nodes × 5 processes per node: 1.85 s for 100 images, compared with 10.80 s for 1 node × 1 process.
 
 ### Fault-tolerance demo
 
