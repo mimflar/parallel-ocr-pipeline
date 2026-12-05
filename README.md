@@ -71,8 +71,10 @@ port=5000
 ```
 master_host=10.20.201.54
 master_port=5000
-n_workers=2
+n_workers=5
 ```
+
+`n_workers=5` was the fastest setting in our benchmark (see Benchmark below).
 
 These are the files the spec asks for, and they are used when no argument is given. Optional extra keys:
 
