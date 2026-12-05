@@ -1,0 +1,14 @@
+Extra 2-node runs, 2026-12-05: 10 rounds, each running 3, 4, 5 and 6 processes per node once (40 runs).
+All 40 runs: 100/100 images, 0 requeued, 93.84% accuracy.
+
+Processes/node | Runs | Mean (s) | Std dev (s) | Min (s) | Max (s)
+3              | 10   | 1.939    | 0.021       | 1.907   | 1.976
+4              | 10   | 1.943    | 0.046       | 1.901   | 2.050
+5              | 10   | 1.856    | 0.022       | 1.833   | 1.908
+6              | 10   | 1.897    | 0.018       | 1.862   | 1.926
+
+5 vs 3: 0.084 s faster (4.5%), Welch t = 8.75
+5 vs 4: 0.087 s faster (4.7%), Welch t = 5.38
+5 vs 6: 0.042 s faster (2.2%), Welch t = 4.66
+
+Fastest setting in each round: 5 processes in 9 of 10 rounds, 6 processes in 1.

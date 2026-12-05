@@ -35,7 +35,8 @@ This combines the 18 runs in `benchmark/` (1–3 processes per node, 2026-12-04)
 | 5 | 3.66 | 1.85 | 1.98 | 0.99 |
 | 6 | 3.77 | 1.92 | 1.96 | 0.98 |
 
-- **Optimal: 2 nodes × 5 processes per node, at 1.85 s.** That's 5.8x faster than 1 node × 1 process (10.80 s).
+- **Optimal: 2 nodes × 5 processes per node, at 1.85 s.** That's 5.8x faster than 1 node × 1 process (10.80 s). The 40 extra runs in `benchmark_extra10/` confirm this: 5 was fastest in 9 of 10 rounds.
+- **Lighter option: 2 nodes × 3 processes per node, at 1.94 s (5.6x).** That's 95% of the best speedup with 40% fewer processes per node.
 - Up to 3 processes per node, each extra process cuts the time a lot. After that the time levels off at about 3.7 s on 1 node and 1.9 s on 2 nodes, because each VM has only 2 cores. 5 processes is about 0.1 s (5%) faster than 3, and 6 is slower again.
 - A second node gives close to the ideal 2x speedup at every setting (1.91–1.98x).
 
@@ -57,6 +58,23 @@ Files:
 These are extra runs from 2026-12-05 for 4, 5 and 6 processes per node, using `configs/worker_4proc.txt`, `worker_5proc.txt` and `worker_6proc.txt`. The 1 and 3 process settings were also run again as a same-day check. They came within 0.05 s of the first benchmark (1 process: 10.80 s and 5.48 s; 3 processes: 3.76 s and 1.95 s), so the two days can be combined.
 
 Files: `benchmark_runs.csv` (all 30 runs, including the check), `summary.txt`, `benchmark.png`, and `logs/` with the master and worker output for every run. Each file name is `p<processes>_n<nodes>_r<run>`.
+
+## benchmark_extra10/
+
+These are 40 extra 2-node runs from 2026-12-05, to check that 5 processes per node really is fastest. There were 10 rounds, and each round ran 3, 4, 5 and 6 processes once, so any slow drift on the VMs affected every setting equally.
+
+| Processes/node | Runs | Mean (s) | Std dev (s) | Min–max (s) |
+|---|---|---|---|---|
+| 3 | 10 | 1.939 | 0.021 | 1.907–1.976 |
+| 4 | 10 | 1.943 | 0.046 | 1.901–2.050 |
+| 5 | 10 | **1.856** | 0.022 | 1.833–1.908 |
+| 6 | 10 | 1.897 | 0.018 | 1.862–1.926 |
+
+- 5 processes was the fastest in 9 of the 10 rounds. 6 won the other one.
+- 5 was faster than 3 by 4.5%, than 4 by 4.7% and than 6 by 2.2%. The run-to-run spread is about 0.02 s, so these gaps are clearly larger than the noise (Welch t from 4.7 to 8.8).
+- This confirms the 3-run result: 2 nodes × 5 processes is the optimal configuration. The margin over 3 processes is small, though.
+
+Files: `benchmark_runs.csv`, `summary.txt`, and `logs/` with the master and worker output for every run.
 
 ## fault_tolerance/
 

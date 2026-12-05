@@ -1,0 +1,11 @@
+[Node csc611m-07-server1] Starting 4 worker process(es) targeting 10.20.201.54:5000
+[Node csc611m-07-server1] tessdata: /root/parallel-ocr-pipeline/mp2-distributed/tessdata
+[Worker-1] Connected to master at 10.20.201.54:5000
+[Worker-3] Connected to master at 10.20.201.54:5000
+[Worker-2] Connected to master at 10.20.201.54:5000
+[Worker-4] Connected to master at 10.20.201.54:5000
+[Worker-3] Received SHUTDOWN. Exiting.
+[Worker-1] Received SHUTDOWN. Exiting.
+[Worker-4] Received SHUTDOWN. Exiting.
+[Worker-2] Received SHUTDOWN. Exiting.
+[Node csc611m-07-server1] 49 image(s) processed on this node. All worker processes terminated.

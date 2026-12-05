@@ -1,0 +1,22 @@
+[Master] Loaded 100 images from /root/parallel-ocr-pipeline/dataset
+[Master] Listening on 0.0.0.0:5000, waiting for 2 worker node(s)...
+[Master] Worker process from node 'csc611m-07-server1' joined (1 of 2 node(s) needed to start).
+[Master] Worker process from node 'csc611m-07-server1' joined (1 of 2 node(s) needed to start).
+[Master] Worker process from node 'csc611m-07-server1' joined (1 of 2 node(s) needed to start).
+[Master] Worker process from node 'csc611m-07-server1' joined (1 of 2 node(s) needed to start).
+[Master] Worker process from node 'csc611m-07-server1' joined (1 of 2 node(s) needed to start).
+[Master] Worker process from node 'csc611m-07-server2' joined (2 of 2 node(s) needed to start).
+[Master] 2 node(s) connected. Starting distribution of 100 images.
+[Master] Worker process from node 'csc611m-07-server2' joined (2 node(s) connected).
+[Master] Worker process from node 'csc611m-07-server2' joined (2 node(s) connected).
+[Master] Worker process from node 'csc611m-07-server2' joined (2 node(s) connected).
+[Master] Worker process from node 'csc611m-07-server2' joined (2 node(s) connected).
+--------------------------------------------------
+[Master] 100/100 images processed in 1.87 s by 2 node(s).
+[Master]   csc611m-07-server1: 5 process(es), 49 image(s)
+[Master]   csc611m-07-server2: 5 process(es), 51 image(s)
+[Master] Images requeued after worker failure: 0
+[Master] Average character accuracy: 93.84% over 100 labelled images
+[Master] Results saved to /root/parallel-ocr-pipeline/mp2-distributed/ocr_results.csv
+[Master] Run logged to /root/parallel-ocr-pipeline/mp2-distributed/benchmark_runs.csv
+[Master] Shutting down.
